@@ -60,9 +60,9 @@ def set_user_params(
 
 def eval_config_types(config):
     """
-    Evaluate types of config params. Numbers, booleans, None, dicts and
-    lists are evaluated; anything else stays a string (a bare word such
-    as "map" must not turn into a Python builtin).
+    Evaluate types of config params. Numbers, booleans, None, dicts and lists 
+    are evaluated; anything else stays a string (a bare word such as "map" must 
+    not turn into a Python builtin).
     """
     config_parsed = {}
     for section in config.sections():
