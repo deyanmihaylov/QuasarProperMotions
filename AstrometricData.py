@@ -219,7 +219,12 @@ class AstrometricDataframe:
 
         U.logger("Loading Gaia QSO proper motions")
         
-        self.proper_motions = dataset[['pmra', 'pmdec']].values
+        self.proper_motions = dataset[['pmra', 'pmdec']].to_numpy(
+            dtype=float, copy=True,
+        )
+        self.proper_motions[:, 0] = np.true_divide(
+            self.proper_motions[:, 0], np.cos(self.positions[:, 1])
+        )
 
     def load_TD_proper_motions(
         self,
