@@ -1,27 +1,32 @@
 from astroquery.gaia import Gaia
+from astroquery.utils.tap.core import TapPlus
+
+MAXREC = 2147483647
 
 def download_Gaia_data(
     query: str,
     file_name: str,
 ) -> bool:
     output_file = f"./data/{file_name}"
-
     try:
-        job = Gaia.launch_job_async(
-            query,
+        TapPlus.launch_job_async(
+            Gaia,
+            query=query,
             name="job",
             output_file=output_file,
             output_format="csv",
             verbose=False,
             dump_to_file=True,
-            upload_resource=None,
-            upload_table_name=None
+            maxrec=MAXREC,
+            format_with_results_compressed=("votable_gzip",),
         )
-        job_success = True
-    except:
-        job_success = False
-
-    return job_success
+    except Exception as e:
+        print(f"{file_name}: {e}")
+        return False
+    with open(output_file) as f:
+        n = sum(1 for _ in f) - 1
+    print(f"{file_name}: {n:,} rows")
+    return True
 
 if __name__ == "__main__":
     queries = [
