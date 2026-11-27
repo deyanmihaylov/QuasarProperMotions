@@ -559,7 +559,7 @@ def load_astrometric_data(
         2: {"cat": "Gaia", "file_name": "data/type2.csv"},
         3: {"cat": "Gaia", "file_name": "data/type3.csv"},
         4: {"cat": "Gaia", "file_name": "data/type2and3.csv"},
-        5: {"cat": "TD", "file_name": "data/TD6.dat"}
+        5: {"cat": "TD", "file_name": "data/Truebenbach_Darling_table6.dat"}
     }
 
     which_dataset = set([
