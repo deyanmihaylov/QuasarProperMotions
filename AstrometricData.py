@@ -439,7 +439,7 @@ class AstrometricDataframe:
                 remove_indices,
                 axis=0,
             )
-            
+
         self.N_obj -= remove_indices.shape[0]
     
     def remove_outliers(
@@ -471,34 +471,36 @@ class AstrometricDataframe:
             remove_mask = np.asarray(R > R_threshold)
             remove_indices = remove_mask.nonzero()[0]
 
-            self.positions = np.delete(
-                self.positions,
-                remove_indices,
-                axis=0,
-            )
+            self._delete_rows(remove_indices)
 
-            self.positions_Cartesian = np.delete(
-                self.positions_Cartesian,
-                remove_indices,
-                axis=0,
-            )
+            # self.positions = np.delete(
+            #     self.positions,
+            #     remove_indices,
+            #     axis=0,
+            # )
 
-            self.proper_motions = np.delete(
-                self.proper_motions,
-                remove_indices,
-                axis=0,
-            )
+            # self.positions_Cartesian = np.delete(
+            #     self.positions_Cartesian,
+            #     remove_indices,
+            #     axis=0,
+            # )
 
-            self.inv_proper_motion_error_matrix = np.delete(
-                self.inv_proper_motion_error_matrix,
-                remove_indices,
-                axis=0,
-            )
+            # self.proper_motions = np.delete(
+            #     self.proper_motions,
+            #     remove_indices,
+            #     axis=0,
+            # )
+
+            # self.inv_proper_motion_error_matrix = np.delete(
+            #     self.inv_proper_motion_error_matrix,
+            #     remove_indices,
+            #     axis=0,
+            # )
 
             N_removed_outliers = remove_indices.shape[0]
 
             if N_removed_outliers == 1:
-                U.logger(f"Removing 1 outlier.")
+                U.logger("Removing 1 outlier.")
             else:
                 U.logger(f"Removing {N_removed_outliers} outliers.")
 
