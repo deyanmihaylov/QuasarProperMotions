@@ -13,11 +13,12 @@ import Utils as U
 def flatten(t: list) -> list:
     return [item for sublist in t for item in sublist]
 
-def C_l_GR(l: int) -> float:
+def C_l_GR_series(l: int) -> float:
     """
-    Implementing eq. (C2) from arXiv:1911.10356
-    (https://arxiv.org/abs/1911.10356) multiplied by an overall factor
-    of 4 * np.pi
+    GR power per VSH mode (E and B equal): 4*pi times eq. (C2) of
+    arXiv:1911.10356 (https://arxiv.org/abs/1911.10356), in closed form,
+        C_l = 64 pi^2 / [(l-1) l^2 (l+1)^2 (l+2)].
+    GR has no dipole: C_1 = 0.
     
     Inputs:
         l: the mode number \ell
@@ -43,6 +44,27 @@ def C_l_GR(l: int) -> float:
           )
     
     return np.float64(C_l)
+
+def C_l_GR(l: int) -> float:
+    """
+    GR power per VSH mode (E and B equal): 4*pi times eq. (C2) of
+    arXiv:1911.10356 (https://arxiv.org/abs/1911.10356), in closed form,
+        C_l = 64 pi^2 / [(l-1) l^2 (l+1)^2 (l+2)].
+    GR has no dipole: C_1 = 0.
+    
+    Inputs:
+        l: the mode number \ell
+        
+    Returns:
+        C_l, the correlation coefficient
+    """
+    assert l >= 1
+
+    if l == 1:
+        return 0.
+    else:
+        return 64 * np.pi**2 / ((l - 1) * l**2 * (l + 1)**2 * (l + 2))
+    
 
 def C_l_S_E(l: int) -> float:
     """
