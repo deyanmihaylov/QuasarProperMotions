@@ -49,8 +49,11 @@ def main():
     if params['MCMC']["logL_method"] == "goodandbad":
         names_ordered.extend(["log10_beta", "log10_gamma"])
 
+    bound = params['MCMC']['prior_bounds']
+
     priors = {
-        par: bilby.core.prior.Uniform(-0.2, 0.2, par) for par in names_ordered
+        par: bilby.core.prior.Uniform(-bound, bound, par) 
+        for par in names_ordered
     }
 
     if params['MCMC']["logL_method"] == "goodandbad":
@@ -66,6 +69,20 @@ def main():
         params = params['MCMC'],
     )
 
+    # result = bilby.run_sampler(
+    #     outdir=params['General']['output_dir'],
+    #     label="bilby_output",
+    #     resume=False,
+    #     plot=True,
+    #     likelihood=likelihood,
+    #     priors=priors,
+    #     sampler="nessai",
+    #     # injection_parameters={'x': 0.0, 'y': 0.0},
+    #     analytic_priors=False,
+    #     seed=1234,
+    #     nlive=1024,
+    # )
+
     result = bilby.run_sampler(
         outdir=params['General']['output_dir'],
         label="bilby_output",
@@ -74,11 +91,38 @@ def main():
         likelihood=likelihood,
         priors=priors,
         sampler="nessai",
-        # injection_parameters={'x': 0.0, 'y': 0.0},
         analytic_priors=False,
         seed=1234,
-        nlive=1024,
+        nlive=params['MCMC']['nlive'],
+        npool=params['MCMC']['nthreads'],
     )
+
+    outdir = params['General']['output_dir']
+    samples = result.posterior[names_ordered].values
+
+    # In orthogonal basis, change_basis used Y' = Y U^-1 (U upper Cholesky
+    # factor of the overlap matrix), so the VSH coefficients are a = U^-1 c
+    if data.which_basis == "orthogonal":
+        Uinv = np.linalg.inv(data.overlap_matrix_Cholesky)
+        samples = samples @ Uinv.T
+
+    np.savetxt(
+        os.path.join(outdir, "almQ_samples.dat"),
+        samples,
+        header=" ".join(names_ordered),
+    )
+
+    pp = params['Post_processing']
+    if pp['pol'] == "GR" and data.Lmax < 2:
+        U.logger("Lmax < 2: no GR amplitude limit")
+    else:
+        mean = samples.mean(axis=0)
+        cov = np.cov(samples, rowvar=False)
+        A, P = PP.analytic_A_posterior(pp['pol'], data.Lmax, mean, cov)
+        A_lim = PP.upper_limit(A, P, pp['limit'])
+        U.logger(f"{pp['pol']}: A < {A_lim:.4g} ({pp['limit']}%)")
+        with open(os.path.join(outdir, "A_limit.txt"), "w") as f:
+            f.write(f"pol = {pp['pol']}\nlimit = {pp['limit']}\nA_limit = {A_lim}\n")
 
     # nested_samples = nest.get_nested_samples(filename=None)
     # np.savetxt(
@@ -117,6 +161,7 @@ def main():
     #         data,
     #         output = params['General']['output_dir']
     #     )
+
 
 if __name__ == '__main__':
     main()
