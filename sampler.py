@@ -43,23 +43,34 @@ def logL_quadratic(R: NDArray) -> NDArray:
 def logL_permissive(R: NDArray) -> NDArray:
     """
     The permissive log-likelihood
-    As used in Darling et al. 2018 and coming from Sivia and Skilling,
-    p.168
+    As used in Darling et al. 2018 and coming from Sivia and Skilling, p.168
+    (1 - e^{-x}) / x with x = R^2/2; equals 1 - x/2 + ... at small x
     """
-    half_R_squared = 0.5 * (R**2)
-    return np.log((1.-np.exp(-half_R_squared)) / half_R_squared)
+    x = 0.5 * (R**2)
+    xs = np.where(x < 1e-8, 1., x)
+    return np.where(x < 1e-8, -0.5 * x, np.log(-np.expm1(-xs) / xs))
 
 @nb.jit(nopython=True, nogil=True, cache=True)
 def logL_2Dpermissive(R: NDArray) -> NDArray:
     """
     The modified permissive log-likelihood for 2D data
-    A generalisation of the Sivia and Skilling likelihood (p.168) for
-    2D data
+    A generalisation of the Sivia and Skilling likelihood (p.168) for 2D data
+    f(R) = 1/3 - R^2/10 + R^4/56 - ... at small R
     """    
-    return np.log(
-        (np.sqrt(np.pi/2) * error_function(R/np.sqrt(2))
-        - R * np.exp(-R**2/2)) / (R**3)
-    )
+    # return np.log(
+    #     (np.sqrt(np.pi/2) * error_function(R/np.sqrt(2))
+    #     - R * np.exp(-R**2/2)) / (R**3)
+    # )
+    small = R < 1e-2
+    Rs = np.where(small, 1., R)
+
+    exact = np.log((
+        np.sqrt(np.pi/2) * error_function(Rs/np.sqrt(2)) - Rs * np.exp(-Rs**2/2)
+    ) / (Rs**3))
+
+    series = np.log(1./3. - R**2/10. + R**4/56.)
+    
+    return np.where(small, series, exact)
 
 @nb.jit(nopython=True, nogil=True, cache=True)
 def logL_goodandbad(R: NDArray, beta: float, gamma: float) -> NDArray:
