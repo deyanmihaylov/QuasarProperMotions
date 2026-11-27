@@ -347,9 +347,9 @@ def logger(
     print(message)
 
 def covariant_matrix(
-        errors,
-        corr
-    ):
+    errors,
+    corr
+):
     """
     Function for computing the covariant matrix from errors and correlations.
     """
@@ -376,9 +376,16 @@ def normalize_matrix(
     if L is None:
         norm_exponent = 1
     else:
-        norm_exponent = 1 / (2 * L * (L+2))
+        norm_exponent = 1 / (2 * L * (L + 2))
 
-    norm_matrix = (1 / np.linalg.det(matrix)**norm_exponent) * matrix
+    sign, logdet = np.linalg.slogdet(matrix)
+
+    if sign <= 0:
+        sys.exit("Overlap matrix is not positive definite.")
+
+    # norm_matrix = (1 / np.linalg.det(matrix)**norm_exponent) * matrix
+    norm_matrix = np.exp(-norm_exponent * logdet) * matrix
+
     return norm_matrix
 
 # def chi_squared_limit(k, P):
