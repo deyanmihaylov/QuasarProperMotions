@@ -236,7 +236,13 @@ class AstrometricDataframe:
 
         U.logger("Loading Truebenbach & Darling QSO proper motions")
 
-        self.proper_motions = dataset[['pmRA', 'pmDE']].values
+        self.proper_motions = dataset[['pmRA', 'pmDE']].to_numpy(
+            dtype=float, copy=True,
+        )
+
+        self.proper_motions[:, 0] = np.true_divide(
+            self.proper_motions[:, 0], np.cos(self.positions[:, 1]),
+        )
 
     def generate_proper_motion_errors(
         self,
