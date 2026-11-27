@@ -504,6 +504,13 @@ class AstrometricDataframe:
             else:
                 U.logger(f"Removing {N_removed_outliers} outliers.")
 
+            assert all(len(a) == self.N_obj for a in [
+                self.positions,
+                self.proper_motions,
+                self.inv_proper_motion_error_matrix,
+                *self.basis.values(),
+            ])
+
     def compute_overlap_matrix(
         self,
         weighted_overlaps: bool = True,
@@ -692,8 +699,6 @@ def import_Gaia_dataset(path: str) -> pd.DataFrame:
         path,
         sep=',',
         header='infer',
-        squeeze=False,
-        mangle_dupe_cols=True,
         engine='c',
         skipinitialspace=False,
         skipfooter=0,
