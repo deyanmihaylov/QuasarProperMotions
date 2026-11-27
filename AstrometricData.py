@@ -404,6 +404,43 @@ class AstrometricDataframe:
         }
         
         self.which_basis = "vsh"
+
+    def _delete_rows(self, remove_indices):
+        """
+        Delete the given sources from every per-source array.
+        """
+        self.positions = np.delete(
+            self.positions,
+            remove_indices,
+            axis=0,
+        )
+
+        self.positions_Cartesian = np.delete(
+            self.positions_Cartesian,
+            remove_indices,
+            axis=0,
+        )
+
+        self.proper_motions = np.delete(
+            self.proper_motions,
+            remove_indices,
+            axis=0,
+        )
+
+        self.inv_proper_motion_error_matrix = np.delete(
+            self.inv_proper_motion_error_matrix,
+            remove_indices,
+            axis=0,
+        )
+
+        for key in self.basis:
+            self.basis[key] = np.delete(
+                self.basis[key],
+                remove_indices,
+                axis=0,
+            )
+            
+        self.N_obj -= remove_indices.shape[0]
     
     def remove_outliers(
         self,
