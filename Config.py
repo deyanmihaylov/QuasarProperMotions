@@ -1,6 +1,7 @@
 import configparser
 from pathlib import Path
 import sys
+import ast
 
 from typing import Type
 
@@ -35,26 +36,44 @@ def set_user_params(
     if not par_file_parse_merge:
         sys.exit(f"Reading file '{file_name}' has failed.")
 
-def eval_config_types(config: Type[configparser.ConfigParser]) -> dict:
-    """
-    Evaluate types of config params.
-    """
+# def eval_config_types(config: Type[configparser.ConfigParser]) -> dict:
+#     """
+#     Evaluate types of config params.
+#     """
 
+#     config_parsed = {}
+
+#     for section in config.sections():
+#         config_parsed[section] = {}
+
+#         for key in config[section]:
+#             try:
+#                 config_parsed[section][key] = eval(
+#                     config.get(section, key)
+#                 )
+#             except:
+#                 config_parsed[section][key] = eval(
+#                     '"' + config.get(section, key) + '"'
+#                 )
+
+#     return config_parsed
+
+def eval_config_types(config):
+    """
+    Evaluate types of config params. Numbers, booleans, None, dicts and
+    lists are evaluated; anything else stays a string (a bare word such
+    as "map" must not turn into a Python builtin).
+    """
     config_parsed = {}
-
     for section in config.sections():
         config_parsed[section] = {}
-
         for key in config[section]:
+            raw = config.get(section, key)
             try:
-                config_parsed[section][key] = eval(
-                    config.get(section, key)
-                )
-            except:
-                config_parsed[section][key] = eval(
-                    '"' + config.get(section, key) + '"'
-                )
-
+                value = ast.literal_eval(raw)
+            except (ValueError, SyntaxError):
+                value = raw
+            config_parsed[section][key] = value
     return config_parsed
 
 def record_config_params(params: dict) -> None:
