@@ -556,7 +556,7 @@ class AstrometricDataframe:
                     "...i,...ij,...j->...",
                     vsh_i,
                     metric,
-                    vsh_i
+                    vsh_j
                 ).sum()
 
         self.overlap_matrix = U.normalize_matrix(
