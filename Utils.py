@@ -76,9 +76,9 @@ def assert_int(
     group_name: str,
     param_name: str,
 ) -> None:
-    assert isinstance(
-        params[group_name][param_name],
-        int
+    value = params[group_name][param_name]
+    assert (
+        isinstance(value, int) and not isinstance(value, bool)
     ), sys.exit(f"'{param_name}' takes integer values")
 
 def assert_numerical(
@@ -86,10 +86,11 @@ def assert_numerical(
     group_name: str,
     param_name: str,
 ) -> None:
-    assert isinstance(
-        params[group_name][param_name],
-        float
+    value = params[group_name][param_name]
+    assert (
+        isinstance(value, (int, float)) and not isinstance(value, bool)
     ), sys.exit(f"'{param_name}' takes numerical values")
+    params[group_name][param_name] = float(value)
 
 def assert_non_negative(
     params: dict,
