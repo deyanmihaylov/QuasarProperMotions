@@ -5,6 +5,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from scipy.special import binom
+from scipy.integrate import trapezoid, cumulative_trapezoid
 from mpmath import hyp3f2
 
 import Utils as U
@@ -78,7 +79,7 @@ def compute_A_posterior(
     Lmax: int,
     almQ: np.array,
 ) -> np.array:
-    N = 2 * Lmax * (Lmax+2)
+    N = 2 * Lmax * (Lmax + 2)
 
     C_E = flatten([[C_l(l, pol, "E")] * (2*l+1) for l in range(1, Lmax+1)])
     C_B = flatten([[C_l(l, pol, "B")] * (2*l+1) for l in range(1, Lmax+1)])
@@ -98,11 +99,67 @@ def compute_A_posterior(
 
     return A_prior, P_A_given_D
 
+def C_vector(
+    pol: str,
+    Lmax: int,
+):
+    """
+    C_l for every coefficient, order (l, m, Q), Q = {E, B} (= lmQ_ordered).
+    """
+    return np.array([
+        C_l(l, pol, Q) 
+        for l in range(1, Lmax + 1)
+        for m in range(-l, l+1) for Q in ['E', 'B']
+    ])
+
+def analytic_A_posterior(
+    pol,
+    Lmax,
+    mean,
+    cov,
+    num=4000,
+):
+    """
+    P(A|D) for a Gaussian posterior a ~ N(mean, cov) (with uniform prior on a).
+    P(A|D) ~ N(mean; 0, A^2 C + cov), over the modes with C != 0.
+    Modes with C = 0 (GR dipole, scalar B, scalar l >= 2) are marginalised out.
+    """
+    C = C_vector(pol, Lmax)
+
+    use = C != 0
+    m, S, Cu = mean[use], cov[np.ix_(use, use)], C[use]
+
+    A_scale = np.sqrt(np.mean((m**2 + np.diag(S)) / Cu))
+    A_grid = np.linspace(0., 20. * A_scale, num=num)
+
+    log_P = np.empty(num)
+
+    for i, A in enumerate(A_grid):
+        L = np.linalg.cholesky(A**2 * np.diag(Cu) + S)
+        z = np.linalg.solve(L, m)
+        log_P[i] = -0.5 * z @ z - np.log(np.diag(L)).sum()
+
+    P = np.exp(log_P - log_P.max())
+
+    return A_grid, P / trapezoid(P, A_grid)
+
+def upper_limit(
+    A,
+    P,
+    limit=95,
+):
+    """
+    Upper limit on A from the gridded posterior.
+    """
+    cdf = cumulative_trapezoid(P, A, initial=0.)
+
+    return float(np.interp(limit / 100., cdf / cdf[-1], A))
+
 def post_process_results(
-        posterior_file: str,
-        Lmax: int,
-        outdir: str,
-    ) -> None:
+    posterior_file: str,
+    Lmax: int,
+    outdir: str,
+) -> None:
     """
     Post process the results from the nested sampling
 
@@ -112,7 +169,6 @@ def post_process_results(
         the path to the posterior.dat file produced by CPNest
     mod_basis: bool
         whether the modified basis of functions is used
-
     """
     with open(posterior_file) as f:
         coeff_names = f.readline().split()[1:-2]
@@ -122,31 +178,45 @@ def post_process_results(
     almQ_posterior_data = np.loadtxt(posterior_file)
     almQ_posterior_samples = almQ_posterior_data[:, 0:N_cols]
 
+    mean = almQ_posterior_samples.mean(axis=0)
+    cov = np.cov(almQ_posterior_samples, rowvar=False)
+
+    for pol in (["GR"] if Lmax >= 2 else []) + ["S"]:
+        A, P = analytic_A_posterior(pol, Lmax, mean, cov)
+        A95 = upper_limit(A, P, 95)
+        print(f"{pol}: A < {A95:.4g} (95%)")
+        plt.figure(figsize=(8, 6))
+        plt.plot(A, P)
+        plt.axvline(A95, ls="--")
+        plt.xlabel("A"); plt.ylabel("P(A|D)")
+        plt.title(f"{pol} amplitude of the SGWB")
+        plt.savefig(os.path.join(outdir, f"{pol}_result.png"), dpi=400)
+
     # do the GR background first
-    if Lmax >= 2:
-        A_prior_GR, A_posterior_GR = compute_A_posterior("GR", Lmax, almQ_posterior_samples)
+    # if Lmax >= 2:
+    #     A_prior_GR, A_posterior_GR = compute_A_posterior("GR", Lmax, almQ_posterior_samples)
 
-        plt.figure(figsize=(8,6))
-        plt.plot(A_prior_GR, A_posterior_GR)
-        plt.xlabel('A')
-        plt.ylabel('P(A|D)')
-        plt.xlim((0, np.sqrt(A_prior_GR.max())))
-        plt.ylim((1e-12, 1e3))
-        plt.title('GR Amplitude of the SGWB')
-        plt.yscale('log')
-        plt.savefig(os.path.join(outdir, "GR_result.png"), dpi=400)
+    #     plt.figure(figsize=(8,6))
+    #     plt.plot(A_prior_GR, A_posterior_GR)
+    #     plt.xlabel('A')
+    #     plt.ylabel('P(A|D)')
+    #     plt.xlim((0, np.sqrt(A_prior_GR.max())))
+    #     plt.ylim((1e-12, 1e3))
+    #     plt.title('GR Amplitude of the SGWB')
+    #     plt.yscale('log')
+    #     plt.savefig(os.path.join(outdir, "GR_result.png"), dpi=400)
 
-    A_prior_S, A_posterior_S = compute_A_posterior("S", Lmax, almQ_posterior_samples)
+    # A_prior_S, A_posterior_S = compute_A_posterior("S", Lmax, almQ_posterior_samples)
 
-    plt.figure(figsize=(8,6))
-    plt.plot(A_prior_S, A_posterior_S)
-    plt.xlabel('A')
-    plt.ylabel('P(A|D)')
-    plt.xlim((0, np.sqrt(A_prior_S.max())))
-    plt.ylim((1e-12, 1e3))
-    plt.title('GR Amplitude of the SGWB')
-    plt.yscale('log')
-    plt.savefig(os.path.join(outdir, "S_result.png"), dpi=400)
+    # plt.figure(figsize=(8,6))
+    # plt.plot(A_prior_S, A_posterior_S)
+    # plt.xlabel('A')
+    # plt.ylabel('P(A|D)')
+    # plt.xlim((0, np.sqrt(A_prior_S.max())))
+    # plt.ylim((1e-12, 1e3))
+    # plt.title('GR Amplitude of the SGWB')
+    # plt.yscale('log')
+    # plt.savefig(os.path.join(outdir, "S_result.png"), dpi=400)
 
 
 if __name__ == "__main__":
