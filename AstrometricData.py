@@ -335,6 +335,9 @@ class AstrometricDataframe:
             scale = std,
             size = self.proper_motions.shape,
         )
+        proper_motion_noise[:, 0] = np.true_divide(
+            proper_motion_noise[:, 0], np.cos(self.positions[:, 1])
+        )
         
         self.proper_motions += proper_motion_noise
 
