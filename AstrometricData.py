@@ -260,7 +260,7 @@ class AstrometricDataframe:
 
         U.logger("Loading Truebenbach & Darling QSO proper motions")
 
-        self.proper_motions = dataset[['pmRA', 'pmDE']].to_numpy(
+        self.proper_motions = UAS_TO_MAS * dataset[['pmRA', 'pmDE']].to_numpy(
             dtype=float, copy=True,
         )
 
@@ -337,7 +337,7 @@ class AstrometricDataframe:
         proper_motions_errors = UAS_TO_MAS * dataset[['e_pmRA', 'e_pmDE']].to_numpy(
             dtype=float, copy=True,
         )
-        
+
         proper_motions_errors[:,0] = np.true_divide(
             proper_motions_errors[:,0],
             np.cos(self.positions[:,1])
@@ -716,47 +716,56 @@ def load_astrometric_data(
 
 def import_Gaia_dataset(path: str) -> pd.DataFrame:
     """
-    Import Gaia dataset
+    Import a Gaia dataset (CSV or Parquet) and drop sources without complete 
+    astrometry.
     """
-    dataset = pd.read_csv(
-        path,
-        sep=',',
-        header='infer',
-        engine='c',
-        skipinitialspace=False,
-        skipfooter=0,
-        keep_default_na=True,
-        na_filter=True,
-        verbose=False,
-        skip_blank_lines=True,
-        parse_dates=False,
-        infer_datetime_format=False,
-        keep_date_col=False,
-        dayfirst=False,
-        iterator=False,
-        decimal=b'.',
-        doublequote=True,
-        error_bad_lines=True,
-        warn_bad_lines=True,
-        delim_whitespace=False,
-        low_memory=False,
-        memory_map=False
-    )
+    # dataset = pd.read_csv(
+    #     path,
+    #     sep=',',
+    #     header='infer',
+    #     engine='c',
+    #     skipinitialspace=False,
+    #     skipfooter=0,
+    #     keep_default_na=True,
+    #     na_filter=True,
+    #     verbose=False,
+    #     skip_blank_lines=True,
+    #     parse_dates=False,
+    #     infer_datetime_format=False,
+    #     keep_date_col=False,
+    #     dayfirst=False,
+    #     iterator=False,
+    #     decimal=b'.',
+    #     doublequote=True,
+    #     error_bad_lines=True,
+    #     warn_bad_lines=True,
+    #     delim_whitespace=False,
+    #     low_memory=False,
+    #     memory_map=False
+    # )
+
+    if str(path).endswith(".parquet"):
+        dataset = pd.read_parquet(path)
+    else:
+        dataset = pd.read_csv(
+            path,
+            sep=',',
+            header='infer',
+            engine='c',
+            skipfooter=0,
+            decimal=b'.',
+            low_memory=False,
+        )
 
     dropna_columns = [
-        'ra',
-        'dec',
-        'pmra',
-        'pmdec',
-        'pmra_error',
-        'pmdec_error',
-        'pmra_pmdec_corr'
+        'ra', 'dec',
+        'pmra', 'pmdec',
+        'pmra_error', 'pmdec_error', 'pmra_pmdec_corr',
     ]
 
     dataset.dropna(
         axis=0,
         how='any',
-        thresh=None,
         subset=dropna_columns,
         inplace=True,
     )
