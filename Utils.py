@@ -7,8 +7,6 @@ import ast
 from scipy.stats import chi2
 from scipy.optimize import broyden1
 
-import AstrometricData as AD
-
 
 # Windows error code for an invalid path name (used in is_pathname_valid)
 ERROR_INVALID_NAME = 123
@@ -470,7 +468,7 @@ def normalize_matrix(
 #     return limit
 
 def export_data(
-    ADf: AD.AstrometricDataframe,
+    ADf: "AstrometricData.AstrometricDataframe",
     limit: float,
     output: str,
 ):
