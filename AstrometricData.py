@@ -208,7 +208,7 @@ class AstrometricDataframe:
     ) -> None:
         U.logger("Generating QSO proper motions")
 
-        if random_seed > 0:
+        if random_seed is not None and random_seed > 0:
             U.logger(f"Using random seed {random_seed}")
             np.random.seed(random_seed)
 
