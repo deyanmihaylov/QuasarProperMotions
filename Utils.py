@@ -9,6 +9,11 @@ from scipy.optimize import broyden1
 
 import AstrometricData as AD
 
+
+# Windows error code for an invalid path name (used in is_pathname_valid)
+ERROR_INVALID_NAME = 123
+
+
 def is_pathname_valid(
     path_name: str,
 ) -> bool:
@@ -364,9 +369,9 @@ def deg_to_rad(degree_vals):
     return np.deg2rad(degree_vals)
 
 def normalize_matrix(
-        matrix,
-        L=None
-    ):
+    matrix,
+    L=None,
+):
     """
     Normalize the overlap matrix so that the diagonals are of order 1e0.
 
