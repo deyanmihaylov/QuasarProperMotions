@@ -20,8 +20,7 @@ def compute_R(
     model: NDArray,
 ) -> NDArray:
     """
-    Compute R values from data, model, and the inverse of the
-    covariant matrix
+    Compute R values from data, model, and the inverse of the covariant matrix
     """
     M = data - model
     R = np.sqrt(np.einsum(
