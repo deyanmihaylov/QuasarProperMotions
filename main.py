@@ -60,12 +60,23 @@ def main():
         for par in names_ordered
     }
 
+    # if params['MCMC']["logL_method"] == "goodandbad":
+    #     priors["log10_beta"] = bilby.core.prior.Uniform(
+    #         -1.78, -1.20, "log10_beta",
+    #     )
+    #     priors["log10_gamma"] = bilby.core.prior.Uniform(
+    #         -0.08, 0.52, "log10_gamma",
+    #     )
+
     if params['MCMC']["logL_method"] == "goodandbad":
+        # beta: fraction of bad data, from a handful in a million to half.
+        # gamma: error inflation of the bad data; >= 1 by definition (below 1
+        # logL_goodandbad clips it, which would make the prior a flat plateau).
         priors["log10_beta"] = bilby.core.prior.Uniform(
-            -1.78, -1.20, "log10_beta",
+            -6., np.log10(0.5), "log10_beta",
         )
         priors["log10_gamma"] = bilby.core.prior.Uniform(
-            -0.08, 0.52, "log10_gamma",
+            0., 3., "log10_gamma",
         )
 
     likelihood = sampler.QuasarProperMotionLikelihood(
