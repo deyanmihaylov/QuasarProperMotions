@@ -735,7 +735,7 @@ def import_Gaia_dataset(path: str) -> pd.DataFrame:
         how='any',
         thresh=None,
         subset=dropna_columns,
-        inplace=True
+        inplace=True,
     )
 
     return dataset
