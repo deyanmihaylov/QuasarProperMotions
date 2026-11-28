@@ -351,6 +351,21 @@ def assert_config_params(
         params['MCMC']['prior_bounds'] > 0.
     ), sys.exit("prior_bounds takes positive values")
 
+    # Post_processing: polarisation and credible level of the amplitude limit.
+    # Defaults (GR, 95) so that par files without the section still finish.
+    params.setdefault('Post_processing', {})
+    params['Post_processing'].setdefault('pol', 'GR')
+    params['Post_processing'].setdefault('limit', 95)
+
+    # pol should be one of ["GR", "S"]
+    assert_in_list(params, 'Post_processing', 'pol', ["GR", "S"])
+
+    # limit should be a percentage between 0 and 100
+    assert_numerical(params, 'Post_processing', 'limit')
+    assert (
+        0. < params['Post_processing']['limit'] < 100.
+    ), sys.exit("'limit' takes values between 0 and 100 (a percentage)")
+
 def logger(
     message: str,
 ):
