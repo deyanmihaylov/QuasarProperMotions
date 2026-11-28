@@ -355,25 +355,45 @@ class AstrometricDataframe:
 
     def add_proper_motion_noise(
         self,
-        std: float,
+        scale: float,
         random_seed: int,
     ) -> None:
+        """
+        Add Gaussian noise drawn from each source's error covariance (the one
+        the likelihood uses), times scale: 1 = the quoted errors are right,
+        > 1 = they are too small. The covariance is in coordinate rates, so
+        the RA noise already carries 1/cos(dec).
+        """
         U.logger("Adding proper motion noise")
 
-        if random_seed is not None and random_seed > 0:
-            U.logger(f"Using random seed {random_seed}")
-            np.random.seed(random_seed)
+        rng = np.random.default_rng(random_seed)
+        covariance = np.linalg.inv(self.inv_proper_motion_error_matrix)
+        L = np.linalg.cholesky(covariance)
+        z = rng.standard_normal(self.proper_motions.shape)
 
-        proper_motion_noise = np.random.normal(
-            loc = 0.,
-            scale = std,
-            size = self.proper_motions.shape,
-        )
-        proper_motion_noise[:, 0] = np.true_divide(
-            proper_motion_noise[:, 0], np.cos(self.positions[:, 1])
-        )
+        self.proper_motions += scale * np.einsum("nij,nj->ni", L, z)
+
+    # def add_proper_motion_noise(
+    #     self,
+    #     std: float,
+    #     random_seed: int,
+    # ) -> None:
+    #     U.logger("Adding proper motion noise")
+
+    #     if random_seed is not None and random_seed > 0:
+    #         U.logger(f"Using random seed {random_seed}")
+    #         np.random.seed(random_seed)
+
+    #     proper_motion_noise = np.random.normal(
+    #         loc = 0.,
+    #         scale = std,
+    #         size = self.proper_motions.shape,
+    #     )
+    #     proper_motion_noise[:, 0] = np.true_divide(
+    #         proper_motion_noise[:, 0], np.cos(self.positions[:, 1])
+    #     )
         
-        self.proper_motions += proper_motion_noise
+    #     self.proper_motions += proper_motion_noise
 
     # def _compute_VSHs(self, l: int, m: int, Q: str) -> np.ndarray:
     #     if Q == "E":
@@ -699,9 +719,9 @@ def load_astrometric_data(
     elif proper_motion_errors == 5:
         ADf.load_TD_proper_motion_errors(dataset)
 
-    if 'proper_motion_noise' in params:
+    if 'proper_motion_noise_scale' in params:
         ADf.add_proper_motion_noise(
-            std = params['proper_motion_noise'],
+            scale = params['proper_motion_noise_scale'],
             random_seed = params['proper_motion_noise_seed'],
         )
 
