@@ -267,8 +267,13 @@ def assert_config_params(
     
     # proper_motion_noise should be a non-negative number
     if 'proper_motion_noise' in params['Data']:
-        assert_numerical(params, 'Data', 'proper_motion_noise')
-        assert_non_negative(params, 'Data', 'proper_motion_noise')
+        sys.exit("'proper_motion_noise' is replaced by 'proper_motion_noise_scale' "
+                 "(1 = noise matching the quoted errors)")
+
+    # proper_motion_noise_scale should be a non-negative number
+    if 'proper_motion_noise_scale' in params['Data']:
+        assert_numerical(params, 'Data', 'proper_motion_noise_scale')
+        assert_non_negative(params, 'Data', 'proper_motion_noise_scale')
 
         # proper_motion_noise_seed should be an int
         if 'proper_motion_noise_seed' in params['Data']:
