@@ -278,16 +278,17 @@ class AstrometricDataframe:
 
         if method == "flat":
             U.logger("Using method \"flat\"")
-            scale = std
+            # std is the on-sky error on mu_alpha* and mu_delta; the RA
+            # coordinate rate needs 1/cos(dec)
+            proper_motion_errors = std * np.ones(self.proper_motions.shape)
+            proper_motion_errors[:, 0] = (
+                proper_motion_errors[:, 0] / np.cos(self.positions[:, 1])
+            )
         elif method == "adaptive":
             U.logger("Using method \"adaptive\"")
-            scale = std * np.abs(self.proper_motions)
-
-        proper_motion_errors = scale * np.ones(self.proper_motions.shape)
-        # Scale the pm_ra_err by sin(theta) = cos(dec)
-        proper_motion_errors[:, 0] = (
-            proper_motion_errors[:, 0] / np.cos(self.positions[:, 1])
-        )
+            # a fraction std of each motion; the motions are already
+            # coordinate rates, so no further 1/cos(dec)
+            proper_motion_errors = std * np.abs(self.proper_motions)
 
         proper_motion_errors_corr = corr * np.ones(self.N_obj)
 
