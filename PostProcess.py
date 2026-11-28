@@ -180,82 +180,61 @@ def upper_limit(
 def post_process_results(
     posterior_file: str,
     Lmax: int,
-    outdir: str,
+    outdir: str = None,
+    limit: float = 95,
 ) -> None:
     """
-    Post process the results from the nested sampling
+    Compute upper limits on the GR and scalar amplitudes from a_lmQ samples.
 
     INPUTS
     ------
-    post_process_results: str
-        the path to the posterior.dat file produced by CPNest
-    mod_basis: bool
-        whether the modified basis of functions is used
+    posterior_file: str
+        text file with one sample per row, columns in lmQ order
+        (almQ_samples.dat from main.py); extra columns at the end are ignored
+    Lmax: int
+        maximum l to use; a smaller Lmax than the run uses the first columns only
+    outdir: str
+        folder for the figures; default: the folder of posterior_file
+    limit: float
+        credible level, in percent
     """
-    with open(posterior_file) as f:
-        coeff_names = f.readline().split()[1:-2]
+    if outdir is None:
+        outdir = os.path.dirname(os.path.abspath(posterior_file))
 
-    N_cols = 2 * Lmax * (Lmax+2)
+    N_cols = 2 * Lmax * (Lmax + 2)
 
-    almQ_posterior_data = np.loadtxt(posterior_file)
-    almQ_posterior_samples = almQ_posterior_data[:, 0:N_cols]
+    samples = np.loadtxt(posterior_file, ndmin=2)
+    if samples.shape[1] < N_cols:
+        sys.exit(f"{posterior_file} has {samples.shape[1]} columns; Lmax = {Lmax} needs {N_cols}.")
+    samples = samples[:, :N_cols]
 
-    mean = almQ_posterior_samples.mean(axis=0)
-    cov = np.cov(almQ_posterior_samples, rowvar=False)
+    mean = samples.mean(axis=0)
+    cov = np.cov(samples, rowvar=False)
 
     for pol in (["GR"] if Lmax >= 2 else []) + ["S"]:
         A, P = analytic_A_posterior(pol, Lmax, mean, cov)
-        A95 = upper_limit(A, P, 95)
-        print(f"{pol}: A < {A95:.4g} (95%)")
-        plt.figure(figsize=(8, 6))
-        plt.plot(A, P)
-        plt.axvline(A95, ls="--")
-        plt.xlabel("A"); plt.ylabel("P(A|D)")
-        plt.title(f"{pol} amplitude of the SGWB")
-        plt.savefig(os.path.join(outdir, f"{pol}_result.png"), dpi=400)
+        A_lim = upper_limit(A, P, limit)
+        print(f"{pol}: A < {A_lim:.4g} ({limit:g}%)")
 
-    # do the GR background first
-    # if Lmax >= 2:
-    #     A_prior_GR, A_posterior_GR = compute_A_posterior("GR", Lmax, almQ_posterior_samples)
-
-    #     plt.figure(figsize=(8,6))
-    #     plt.plot(A_prior_GR, A_posterior_GR)
-    #     plt.xlabel('A')
-    #     plt.ylabel('P(A|D)')
-    #     plt.xlim((0, np.sqrt(A_prior_GR.max())))
-    #     plt.ylim((1e-12, 1e3))
-    #     plt.title('GR Amplitude of the SGWB')
-    #     plt.yscale('log')
-    #     plt.savefig(os.path.join(outdir, "GR_result.png"), dpi=400)
-
-    # A_prior_S, A_posterior_S = compute_A_posterior("S", Lmax, almQ_posterior_samples)
-
-    # plt.figure(figsize=(8,6))
-    # plt.plot(A_prior_S, A_posterior_S)
-    # plt.xlabel('A')
-    # plt.ylabel('P(A|D)')
-    # plt.xlim((0, np.sqrt(A_prior_S.max())))
-    # plt.ylim((1e-12, 1e3))
-    # plt.title('GR Amplitude of the SGWB')
-    # plt.yscale('log')
-    # plt.savefig(os.path.join(outdir, "S_result.png"), dpi=400)
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.plot(A, P)
+        ax.axvline(A_lim, ls="--")
+        ax.set_xlabel("A")
+        ax.set_ylabel("P(A|D)")
+        ax.set_title(f"{pol} amplitude of the SGWB")
+        fig.savefig(os.path.join(outdir, f"{pol}_result.png"), dpi=400)
+        plt.close(fig)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Post process results from the nested sampling.")
-    parser.add_argument(
-        "posterior_file",
-        type=str,
-        help="path to posterior file",
-    )
-    parser.add_argument(
-        "Lmax",
-        type=int,
-        help="maximum value of L",
-    )
+    parser = argparse.ArgumentParser(description="Upper limits on the SGWB amplitude from a_lmQ samples.")
+    parser.add_argument("posterior_file", type=str,
+                        help="path to the samples file (almQ_samples.dat)")
+    parser.add_argument("Lmax", type=int, help="maximum value of L")
+    parser.add_argument("outdir", type=str, nargs="?", default=None,
+                        help="folder for the figures (default: the folder of posterior_file)")
+    parser.add_argument("--limit", type=float, default=95,
+                        help="credible level in percent (default: 95)")
     args = parser.parse_args()
 
-    post_process_results(
-        args.posterior_file,
-        args.Lmax,
-    )
+    post_process_results(args.posterior_file, args.Lmax, args.outdir, args.limit)
