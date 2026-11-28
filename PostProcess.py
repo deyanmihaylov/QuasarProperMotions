@@ -82,7 +82,7 @@ def C_l(
     Q: str,
 ) -> float:
     assert l >= 1, sys.exit("The spectral index l must be >= 1.")
-    assert P in ["GR", "S"], sys.exit(f"Polarization {pol} is not implemented.")
+    assert P in ["GR", "S"], sys.exit(f"Polarization {P} is not implemented.")
     assert Q in ['E', 'B'], sys.exit(f"{Q} must be one of ['E', 'B'].")
     
     if P == "GR":
