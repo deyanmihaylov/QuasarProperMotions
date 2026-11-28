@@ -192,7 +192,7 @@ def assert_config_params(
     # Lmax should be a positive integer
     assert_param_exists(params, 'Data', 'Lmax')
     assert_int(params, 'Data', 'Lmax')
-    assert_non_negative(params, 'Data', 'Lmax')
+    assert_positive(params, 'Data', 'Lmax')
 
     # positions should be an integer between 1 and 5
     assert_param_exists(params, 'Data', 'positions')
