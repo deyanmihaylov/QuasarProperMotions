@@ -89,46 +89,62 @@ def plot_positions(
     plt.clf()
 
 def plot_proper_motions(
-		positions: np.ndarray,
-		proper_motions: np.ndarray,
-		file_name: str
-	):
+	positions,
+	proper_motions,
+	file_name,
+	arrow_length=0.1,
+):
+    """
+    Proper-motion arrows in Mollweide projection (at most 1000 sources). Arrows 
+	are scaled so that the 95th-percentile proper motion is arrow_length 
+	radians long (proper motions are far too small to draw at their true size).
+    """
     max_N_pm = 1000
 
     if positions.shape[0] > max_N_pm:
-        pm_to_show_ind = np.random.choice(positions.shape[0], size=max_N_pm)
-
+        pm_to_show_ind = np.random.choice(
+			positions.shape[0],
+			size=max_N_pm,
+			replace=False,
+		)
         positions = positions[pm_to_show_ind]
         proper_motions = proper_motions[pm_to_show_ind]
 
-    positions_Cartesian = CT.point_transform(
-    							input_points = positions,
-    						    input_coordinates = "geographic",
-    						    output_coordinates = "Cartesian"
-    						)
+    # proper_motions are coordinate rates (d(ra)/dt, d(dec)/dt)
+    size = np.hypot(proper_motions[:, 0] * np.cos(positions[:, 1]), proper_motions[:, 1])
+    proper_motions = proper_motions * (arrow_length / np.percentile(size, 95))
 
-    proper_motions_Cartesian = CT.geographic_to_Cartesian_vector(positions, proper_motions)
+    positions_Cartesian = CT.point_transform(
+		input_points = positions,
+		input_coordinates = "geographic",
+		output_coordinates = "Cartesian"
+	)
+
+    proper_motions_Cartesian = CT.geographic_to_Cartesian_vector(
+		positions,
+		proper_motions,
+	)
 
     zeros_array = np.zeros(shape = proper_motions_Cartesian.shape)
     
     proper_motions_Cartesian_linspace = np.linspace(
-    										start = zeros_array,
-    										stop = proper_motions_Cartesian,
-    										num = 10,
-    										endpoint = True
-    									)
+		start = zeros_array,
+		stop = proper_motions_Cartesian,
+		num = 10,
+		endpoint = True
+	)
 
     proper_motions_geographic_linspace = CT.point_transform(
-    											input_points = positions_Cartesian + proper_motions_Cartesian_linspace,
-    						    			 	input_coordinates = "Cartesian",
-    						    			 	output_coordinates = "geographic"
-    						    			)
+		input_points = positions_Cartesian + proper_motions_Cartesian_linspace,
+		input_coordinates = "Cartesian",
+		output_coordinates = "geographic"
+	)
 
     proper_motions_Mollweide_linspace = CT.point_transform(
-    										input_points = proper_motions_geographic_linspace,
-    						    			input_coordinates = "geographic",
-    						    			output_coordinates = "Mollweide"
-    						    		)
+		input_points = proper_motions_geographic_linspace,
+		input_coordinates = "geographic",
+		output_coordinates = "Mollweide"
+	)
 
     plt.figure(figsize = (20,10))
 
