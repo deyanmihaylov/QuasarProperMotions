@@ -11,6 +11,24 @@ import Utils as U
 import model
 
 
+# Byte layout from the header of data/Truebenbach_Darling_table6.dat
+# (VizieR J/ApJS/233/3), as 0-based [start, end) ranges
+TD_COLSPECS = [
+    (0, 8), (9, 11), (12, 14), (15, 24), (25, 31),
+    (32, 33), (33, 35), (36, 38), (39, 48), (49, 55),
+    (56, 64), (65, 72), (73, 77), (78, 83),
+    (84, 91), (92, 99), (100, 104), (105, 110),
+    (111, 115), (116, 123), (124, 125), (126, 130), (131, 132), (133, 138),
+]
+TD_COLUMNS = [
+    'Name', 'RAh', 'RAm', 'RAs', 'e_RAs',
+    'DE-', 'DEd', 'DEm', 'DEs', 'e_DEs',
+    'pmRA', 'e_pmRA', 'o_pmRA', 'chi2a',
+    'pmDE', 'e_pmDE', 'o_pmDE', 'chi2d',
+    'Length', 'MJD', 'Flag', 'z', 'f_z', 'r_z',
+]
+
+
 class AstrometricDataframe:
     def __init__(self):
         """
@@ -742,39 +760,15 @@ def import_Gaia_dataset(path: str) -> pd.DataFrame:
 
 def import_TD_dataset(path: str) -> pd.DataFrame:
     """
-    Import TD dataset
+    Import the Truebenbach & Darling (2017) table with the byte layout given in 
+    its header (inferred widths truncate wide values).
     """
 
-    col_names = [
-        'Name',
-        'RAh', 'RAm', 'RAs',
-        'e_RAs',
-        'DEd', 'DEm', 'DEs',
-        'e_DEs',
-        'pmRA',
-        'e_pmRA',
-        'o_pmRA',
-        'chi2a',
-        'pmDE',
-        'e_pmDE',
-        'o_pmDE',
-        'chi2d',
-        'Length',
-        'MJD',
-        'Flag',
-        'z',
-        'f_z',
-        'r_z'
-    ]
-
-    # keep the sign of "-00"
     dataset = pd.read_fwf(
         path,
-        colspecs='infer',
-        names=col_names,
+        colspecs=TD_COLSPECS,
+        names=TD_COLUMNS,
         comment='#',
-        infer_nrows=500,
-        dtype={'DEd': str},
     )
 
     dropna_columns = [
@@ -783,12 +777,6 @@ def import_TD_dataset(path: str) -> pd.DataFrame:
         'chi2a', 'chi2d',
     ]
 
-    dataset.dropna(
-        axis=0,
-        how='any',
-        thresh=None,
-        subset=dropna_columns,
-        inplace=True,
-    )
+    dataset.dropna(subset=dropna_columns)
 
     return dataset
