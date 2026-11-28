@@ -42,9 +42,13 @@ def main():
         label="bilby_output",
     )
 
-    names_ordered = [
+    # names_ordered = [
+    #     data.almQ_names[lmQ] for lmQ in data.lmQ_ordered
+    # ]
+    coeff_names = [
         data.almQ_names[lmQ] for lmQ in data.lmQ_ordered
     ]
+    names_ordered = list(coeff_names)
 
     if params['MCMC']["logL_method"] == "goodandbad":
         names_ordered.extend(["log10_beta", "log10_gamma"])
@@ -98,7 +102,14 @@ def main():
     )
 
     outdir = params['General']['output_dir']
-    samples = result.posterior[names_ordered].values
+    samples = result.posterior[coeff_names].values
+
+    if params['MCMC']["logL_method"] == "goodandbad":
+        np.savetxt(
+            os.path.join(outdir, "goodandbad_samples.dat"),
+            result.posterior[["log10_beta", "log10_gamma"]].values,
+            header="log10_beta log10_gamma",
+        )
 
     # In orthogonal basis, change_basis used Y' = Y U^-1 (U upper Cholesky
     # factor of the overlap matrix), so the VSH coefficients are a = U^-1 c
@@ -109,7 +120,7 @@ def main():
     np.savetxt(
         os.path.join(outdir, "almQ_samples.dat"),
         samples,
-        header=" ".join(names_ordered),
+        header=" ".join(coeff_names),
     )
 
     pp = params['Post_processing']
