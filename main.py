@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 import argparse
-import cpnest
+# import cpnest
 import bilby
 
 import Config as C
