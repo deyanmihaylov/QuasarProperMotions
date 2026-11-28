@@ -4,13 +4,13 @@ import matplotlib.pyplot as plt
 import corner
 from matplotlib.patches import Ellipse
 
-import AstrometricData as AD
+import AstrometricData as ADf
 import CoordinateTransformations as CT
 
 def plot(
-		ADf: AD.AstrometricDataframe,
-		output: str
-	):
+	ADf: ADf.AstrometricDataframe,
+	output: str,
+):
 
 	plot_positions(
 		positions = ADf.positions,
@@ -30,9 +30,9 @@ def plot(
 	)
 
 	plot_corner(
-		np.loadtxt(os.path.join(output, 'posterior_samples.dat'))[:, 0:-2],
+		output,
 		names = list(ADf.almQ_names.values()),
-		file_name = os.path.join(output, "corner.pdf")
+		file_name = os.path.join(output, "corner.pdf"),
 	)
 
 def plot_positions(
@@ -221,17 +221,21 @@ def plot_overlap_matrix(
     plt.clf()
 
 def plot_corner(
-	samples: np.array,
+	output: str,
 	names: list,
 	file_name: str,
 ):
-	if len(names) + 2 == samples.shape[1]:
-		names.extend(['beta', 'gamma'])
+	samples_file = os.path.join(output, 'almQ_samples.dat')
+
+	# if len(names) + 2 == samples.shape[1]:
+	# 	names.extend(['beta', 'gamma'])
 		
-	corner.corner(
-        samples,
-        labels = names,
-    )
+	if os.path.exists(samples_file):
+		plot_corner(
+			np.loadtxt(samples_file),
+			names = [ADf.almQ_names[k] for k in ADf.lmQ_ordered],
+			file_name = os.path.join(output, "corner.pdf")
+		)
 	
 	plt.savefig(file_name)
 	plt.clf()
