@@ -95,6 +95,32 @@ def Cartesian_to_geographic_point(points_Cartesian):
     
     return points_geographic
 
+
+def Mollweide_auxiliary_angle(
+        dec: np.ndarray
+    ) -> np.ndarray:
+    """
+    Auxiliary angle a of the Mollweide projection: 2a + sin(2a) = pi sin(dec).
+
+    Solved by bisection, point by point, for e = pi/2 - |a| from
+        2e - sin(2e) = 2 pi sin^2(d/2),   d = pi/2 - |dec|.
+    This is the same equation, written to stay accurate near the poles.
+    The left side increases with e on [0, pi/2]. a is odd in dec.
+    """
+    d = np.pi / 2 - np.abs(dec)
+    target = 2 * np.pi * np.sin(d / 2) ** 2
+
+    lo = np.zeros_like(target)
+    hi = np.full_like(target, np.pi / 2)
+
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        below = 2 * mid - np.sin(2 * mid) < target
+        lo = np.where(below, mid, lo)
+        hi = np.where(below, hi, mid)
+    return np.sign(dec) * (np.pi / 2 - 0.5 * (lo + hi))
+
+
 def geographic_to_Mollweide_point(
         points_geographic: np.ndarray
     ) -> np.ndarray:
@@ -123,15 +149,20 @@ def geographic_to_Mollweide_point(
     points_Mollweide = np.zeros(shape=points_geographic.shape,
                                 dtype=points_geographic.dtype)
 
-    alpha_tol = 1.e-6
+    # alpha_tol = 1.e-6
 
-    def alpha_eq(x):
-        return np.where(np.pi/2 - np.abs(points_geographic[...,1]) < alpha_tol, points_geographic[...,1], 2 * x + np.sin(2 * x) - np.pi * np.sin(points_geographic[...,1]))
+    # def alpha_eq(x):
+    #     return np.where(np.pi/2 - np.abs(points_geographic[...,1]) < alpha_tol, points_geographic[...,1], 2 * x + np.sin(2 * x) - np.pi * np.sin(points_geographic[...,1]))
 
-    alpha = root(fun=alpha_eq, x0=points_geographic[...,1], method='krylov', tol=1.e-10)
+    # alpha = root(fun=alpha_eq, x0=points_geographic[...,1], method='krylov', tol=1.e-10)
 
-    points_Mollweide[...,0] = 2 * np.sqrt(2) * (points_geographic[...,0] - np.pi) * np.cos(alpha.x) / np.pi
-    points_Mollweide[...,1] = np.sqrt(2) * np.sin(alpha.x)
+    # points_Mollweide[...,0] = 2 * np.sqrt(2) * (points_geographic[...,0] - np.pi) * np.cos(alpha.x) / np.pi
+    # points_Mollweide[...,1] = np.sqrt(2) * np.sin(alpha.x)
+
+    alpha = Mollweide_auxiliary_angle(points_geographic[..., 1])
+
+    points_Mollweide[..., 0] = 2 * np.sqrt(2) * (points_geographic[...,0] - np.pi) * np.cos(alpha) / np.pi
+    points_Mollweide[..., 1] = np.sqrt(2) * np.sin(alpha)
 
     points_Mollweide = points_Mollweide.reshape(final_shape_Mollweide)
 
