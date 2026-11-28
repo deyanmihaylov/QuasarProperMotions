@@ -4,36 +4,42 @@ import matplotlib.pyplot as plt
 import corner
 from matplotlib.patches import Ellipse
 
-import AstrometricData as ADf
+import AstrometricData as AD
 import CoordinateTransformations as CT
 
 def plot(
-	ADf: ADf.AstrometricDataframe,
-	output: str,
+    data: AD.AstrometricDataframe,
+    output: str,
 ):
+    """
+    Plot all figures from the run. The corner plot needs the samples that 
+	main.py saves to file (almQ_samples.dat).
+    """
+    plot_positions(
+        positions = data.positions,
+        file_name = os.path.join(output, "positions.pdf")
+    )
 
-	plot_positions(
-		positions = ADf.positions,
-		file_name = os.path.join(output, "positions.pdf")
-	)
+    plot_proper_motions(
+        positions = data.positions,
+        proper_motions = data.proper_motions,
+        file_name = os.path.join(output, "proper_motions.pdf")
+    )
 
-	plot_proper_motions(
-		positions = ADf.positions,
-		proper_motions = ADf.proper_motions,
-		file_name = os.path.join(output, "proper_motions.pdf")
-	)
+    plot_overlap_matrix(
+        matrix = data.overlap_matrix,
+        names = list(data.YlmQ_names.values()),
+        file_name = os.path.join(output, "overlap_matrix.pdf")
+    )
 
-	plot_overlap_matrix(
-		matrix = ADf.overlap_matrix,
-		names = list(ADf.YlmQ_names.values()),
-		file_name = os.path.join(output, "overlap_matrix.pdf")
-	)
+    samples_file = os.path.join(output, "almQ_samples.dat")
+    if os.path.exists(samples_file):
+        plot_corner(
+            samples = np.loadtxt(samples_file),
+            names = [data.almQ_names[k] for k in data.lmQ_ordered],
+            file_name = os.path.join(output, "corner.png"),
+        )
 
-	plot_corner(
-		output,
-		names = list(ADf.almQ_names.values()),
-		file_name = os.path.join(output, "corner.pdf"),
-	)
 
 def plot_positions(
 		positions: np.ndarray,
@@ -44,10 +50,10 @@ def plot_positions(
     """
 
     positions_Mollweide = CT.point_transform(
-    							input_points = positions,
-    						    input_coordinates = "geographic",
-    						    output_coordinates = "Mollweide"
-    						)
+		input_points = positions,
+		input_coordinates = "geographic",
+		output_coordinates = "Mollweide"
+	)
 
     N_obj = positions.shape[0]
 
@@ -221,24 +227,16 @@ def plot_overlap_matrix(
     plt.clf()
 
 def plot_corner(
-	output: str,
-	names: list,
-	file_name: str,
+    samples: np.ndarray,
+    names: list,
+    file_name: str,
 ):
-	samples_file = os.path.join(output, 'almQ_samples.dat')
-
-	# if len(names) + 2 == samples.shape[1]:
-	# 	names.extend(['beta', 'gamma'])
-		
-	if os.path.exists(samples_file):
-		plot_corner(
-			np.loadtxt(samples_file),
-			names = [ADf.almQ_names[k] for k in ADf.lmQ_ordered],
-			file_name = os.path.join(output, "corner.pdf")
-		)
-	
-	plt.savefig(file_name)
-	plt.clf()
+    """
+    Corner plot of the posterior samples of the VSH coefficients.
+    """
+    fig = corner.corner(samples, labels = names)
+    fig.savefig(file_name, dpi = 150)
+    plt.close(fig)
     
  #    def pm_hist(self, outfile):
  #        """
