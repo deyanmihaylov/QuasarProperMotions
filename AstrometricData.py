@@ -20,6 +20,7 @@ TD_COLSPECS = [
     (84, 91), (92, 99), (100, 104), (105, 110),
     (111, 115), (116, 123), (124, 125), (126, 130), (131, 132), (133, 138),
 ]
+
 TD_COLUMNS = [
     'Name', 'RAh', 'RAm', 'RAs', 'e_RAs',
     'DE-', 'DEd', 'DEm', 'DEs', 'e_DEs',
@@ -27,6 +28,9 @@ TD_COLUMNS = [
     'pmDE', 'e_pmDE', 'o_pmDE', 'chi2d',
     'Length', 'MJD', 'Flag', 'z', 'f_z', 'r_z',
 ]
+
+# The Truebenbach & Darling table is in µas/yr; the pipeline works in mas/yr
+UAS_TO_MAS = 1e-3
 
 
 class AstrometricDataframe:
@@ -330,7 +334,10 @@ class AstrometricDataframe:
         
         U.logger("Loading Truebenbach & Darling QSO proper motion errors")
 
-        proper_motions_errors = dataset[['e_pmRA', 'e_pmDE']].values
+        proper_motions_errors = UAS_TO_MAS * dataset[['e_pmRA', 'e_pmDE']].to_numpy(
+            dtype=float, copy=True,
+        )
+        
         proper_motions_errors[:,0] = np.true_divide(
             proper_motions_errors[:,0],
             np.cos(self.positions[:,1])
