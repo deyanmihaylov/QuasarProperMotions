@@ -189,12 +189,10 @@ class AstrometricDataframe:
         DEm = dataset['DEm'].values
         DEs = dataset['DEs'].values
 
-        sign = np.where(
-            dataset['DEd'].astype(str).str.strip().str.startswith('-'), -1., 1.,
-        )
+        sign = np.where(dataset['DE-'] == '-', -1., 1.)
 
         ra = RAh*hours + RAm*mins + RAs*secs
-        dec = sign * (np.abs(DEd.astype(float))*deg + DEm*arcmin + DEs*arcsec)
+        dec = sign * (DEd*deg + DEm*arcmin + DEs*arcsec)
 
         self.positions = np.transpose([ra, dec])
         self.positions = U.deg_to_rad(self.positions)
@@ -777,6 +775,4 @@ def import_TD_dataset(path: str) -> pd.DataFrame:
         'chi2a', 'chi2d',
     ]
 
-    dataset.dropna(subset=dropna_columns)
-
-    return dataset
+    return dataset.dropna(subset=dropna_columns)
