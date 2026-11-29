@@ -338,6 +338,23 @@ def assert_config_params(
     # MCMC parameters
     assert_param_group_exists(params, 'MCMC')
 
+    # sampler should be one of ["nessai", "direct"]; direct fits need no sampler
+    if 'sampler' in params['MCMC']:
+        assert_in_list(params, 'MCMC', 'sampler', ["nessai", "direct"])
+    else:
+        params['MCMC']['sampler'] = "nessai"
+
+    if params['MCMC']['sampler'] == "direct":
+        if params['MCMC'].get('logL_method') != "quadratic":
+            sys.exit("sampler = direct needs logL_method = quadratic")
+
+        # n_samples: draws from the exact posterior, for almQ_samples.dat
+        if 'n_samples' in params['MCMC']:
+            assert_int(params, 'MCMC', 'n_samples')
+            assert_positive(params, 'MCMC', 'n_samples')
+        else:
+            params['MCMC']['n_samples'] = 10000
+
     # logL_method should be one of ["quadratic", "permissive", "2Dpermissive", "goodandbad"]
     assert_in_list(params, 'MCMC', 'logL_method',
         ["quadratic", "permissive", "2Dpermissive", "goodandbad"]
