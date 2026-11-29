@@ -4,12 +4,22 @@ import itertools
 from scipy.stats import truncnorm
 from scipy.linalg import cholesky
 import pandas as pd
+import os
 
 import CoordinateTransformations as CT
 import vsh
 import Utils as U
 import model
 
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+# Columns of a Gaia catalogue
+GAIA_COLUMNS = [
+    'ra', 'dec',
+    'pmra', 'pmdec',
+    'pmra_error', 'pmdec_error', 'pmra_pmdec_corr',
+]
 
 # Byte layout from the header of data/Truebenbach_Darling_table6.dat
 # (VizieR J/ApJS/233/3), as 0-based [start, end) ranges
@@ -309,7 +319,9 @@ class AstrometricDataframe:
 
         U.logger("Loading Gaia QSO proper motion errors")
 
-        proper_motions_errors = dataset[['pmra_error', 'pmdec_error']].values
+        proper_motions_errors = dataset[['pmra_error', 'pmdec_error']].to_numpy(
+            dtype=float, copy=True,
+        )
         proper_motions_errors[:,0] = np.true_divide(
             proper_motions_errors[:,0],
             np.cos(self.positions[:,1])
@@ -646,10 +658,10 @@ def load_astrometric_data(
     proper_motion_errors = params["proper_motion_errors"]
 
     dataset_dict = {
-        2: {"cat": "Gaia", "file_name": "data/type2.csv"},
-        3: {"cat": "Gaia", "file_name": "data/type3.csv"},
-        4: {"cat": "Gaia", "file_name": "data/type2and3.csv"},
-        5: {"cat": "TD", "file_name": "data/Truebenbach_Darling_table6.dat"}
+        2: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type2.csv")},
+        3: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type3.csv")},
+        4: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type2and3.csv")},
+        5: {"cat": "TD", "file_name": os.path.join(DATA_DIR, "Truebenbach_Darling_table6.csv")}
     }
 
     which_dataset = set([
@@ -663,14 +675,12 @@ def load_astrometric_data(
     elif len(which_dataset) == 1:
         chosen_dataset = next(iter(which_dataset))
 
+        file_name = params.get('data_file') or dataset_dict[chosen_dataset]['file_name']
+
         if dataset_dict[chosen_dataset]['cat'] == "Gaia":
-            dataset = import_Gaia_dataset(
-                dataset_dict[chosen_dataset]['file_name']
-            )
+            dataset = import_Gaia_dataset(file_name)
         elif dataset_dict[chosen_dataset]['cat'] == "TD":
-            dataset = import_TD_dataset(
-                dataset_dict[chosen_dataset]['file_name']
-            )
+            dataset = import_TD_dataset(file_name)
     else:
         dataset = None
 
@@ -737,57 +747,22 @@ def load_astrometric_data(
 
 def import_Gaia_dataset(path: str) -> pd.DataFrame:
     """
-    Import a Gaia dataset (CSV or Parquet) and drop sources without complete 
-    astrometry.
+    Import a Gaia catalogue (CSV, or Parquet if the name ends in .parquet).
+    Reads only the columns in GAIA_COLUMNS, and drops sources where any of
+    them is missing.
     """
-    # dataset = pd.read_csv(
-    #     path,
-    #     sep=',',
-    #     header='infer',
-    #     engine='c',
-    #     skipinitialspace=False,
-    #     skipfooter=0,
-    #     keep_default_na=True,
-    #     na_filter=True,
-    #     verbose=False,
-    #     skip_blank_lines=True,
-    #     parse_dates=False,
-    #     infer_datetime_format=False,
-    #     keep_date_col=False,
-    #     dayfirst=False,
-    #     iterator=False,
-    #     decimal=b'.',
-    #     doublequote=True,
-    #     error_bad_lines=True,
-    #     warn_bad_lines=True,
-    #     delim_whitespace=False,
-    #     low_memory=False,
-    #     memory_map=False
-    # )
-
-    if str(path).endswith(".parquet"):
-        dataset = pd.read_parquet(path)
-    else:
-        dataset = pd.read_csv(
-            path,
-            sep=',',
-            header='infer',
-            engine='c',
-            skipfooter=0,
-            decimal=b'.',
-            low_memory=False,
-        )
-
-    dropna_columns = [
-        'ra', 'dec',
-        'pmra', 'pmdec',
-        'pmra_error', 'pmdec_error', 'pmra_pmdec_corr',
-    ]
+    try:
+        if str(path).endswith(".parquet"):
+            dataset = pd.read_parquet(path, columns=GAIA_COLUMNS)
+        else:
+            dataset = pd.read_csv(path, usecols=GAIA_COLUMNS, low_memory=False)
+    except (KeyError, ValueError) as e:
+        sys.exit(f"'{path}' should have the columns {', '.join(GAIA_COLUMNS)} ({e})")
 
     dataset.dropna(
         axis=0,
         how='any',
-        subset=dropna_columns,
+        subset=GAIA_COLUMNS,
         inplace=True,
     )
 
