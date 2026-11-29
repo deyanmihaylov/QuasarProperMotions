@@ -307,6 +307,21 @@ def assert_config_params(
         else:
             params['Data']['proper_motion_errors_corr'] = 0
 
+    # data_file should be a catalogue file
+    if 'data_file' in params['Data']:
+        if not any(
+            params['Data'][key] in [2, 3, 4, 5]
+            for key in ['positions', 'proper_motions', 'proper_motion_errors']
+        ):
+            sys.exit("'data_file' needs positions, proper_motions or "
+                     "proper_motion_errors between 2 and 5")
+        data_file = os.path.expanduser(str(params['Data']['data_file']))
+        if not os.path.isfile(data_file):
+            sys.exit(f"'data_file' {data_file} is not a file")
+        params['Data']['data_file'] = os.path.abspath(data_file)
+    else:
+        params['Data']['data_file'] = None
+
     # dimensionless_proper_motion_threshold should be positive
     if 'dimensionless_proper_motion_threshold' in params['Data']:
         assert_numerical(params, 'Data', 'dimensionless_proper_motion_threshold')
