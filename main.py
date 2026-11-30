@@ -123,6 +123,9 @@ def main():
         else:
             # exact Gaussian posterior of the quadratic likelihood: no sampler
             mean, cov = fit.fit_quadratic(data)
+        samples = np.random.default_rng(1234).multivariate_normal(
+            mean, cov, size=params['MCMC']['n_samples'],
+        )
     else:
         mean, cov = None, None
         samples = run_nested_sampler(data, params, coeff_names)
