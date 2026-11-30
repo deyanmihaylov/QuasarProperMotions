@@ -95,7 +95,6 @@ def fit_quadratic(data) -> tuple:
     return mean, cov
 
 
-# Ranges of beta and gamma, as in the priors of the nested-sampling run
 BETA_RANGE = (1e-6, 0.5)
 GAMMA_RANGE = (1., 1000.)
 
