@@ -115,11 +115,14 @@ def main():
     ]
 
     if params['MCMC']['sampler'] == "direct":
-        # Exact Gaussian posterior of the quadratic likelihood: no sampler
-        mean, cov = fit.fit_quadratic(data)
-        samples = np.random.default_rng(1234).multivariate_normal(
-            mean, cov, size=params['MCMC']['n_samples'],
-        )
+        if params['MCMC']['logL_method'] == "goodandbad":
+            # max of the good-and-bad likelihood (EM), errors from its curvature
+            mean, cov, beta, gamma, _ = fit.fit_goodandbad(data)
+            with open(os.path.join(outdir, "goodandbad_fit.txt"), "w") as f:
+                f.write(f"beta = {beta}\ngamma = {gamma}\n")
+        else:
+            # exact Gaussian posterior of the quadratic likelihood: no sampler
+            mean, cov = fit.fit_quadratic(data)
     else:
         mean, cov = None, None
         samples = run_nested_sampler(data, params, coeff_names)
@@ -236,7 +239,7 @@ def main():
         if mean is None:
             mean = samples.mean(axis=0)
             cov = np.cov(samples, rowvar=False)
-            
+
         A, P = PP.analytic_A_posterior(pp['pol'], data.Lmax, mean, cov)
         A_lim = PP.upper_limit(A, P, pp['limit'])
         U.logger(f"{pp['pol']}: A < {A_lim:.4g} ({pp['limit']}%)")
