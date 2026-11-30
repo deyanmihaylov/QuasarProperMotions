@@ -3,6 +3,7 @@ import sys
 import numpy as np
 import errno
 import ast
+import difflib
 
 from scipy.stats import chi2
 from scipy.optimize import broyden1
@@ -10,6 +11,35 @@ from scipy.optimize import broyden1
 
 # Windows error code for an invalid path name (used in is_pathname_valid)
 ERROR_INVALID_NAME = 123
+
+# Every section and key the code reads. Anything else in a par file is refused:
+# a misspelt optional key would otherwise be ignored and its default used.
+KNOWN_PARAMS = {
+    'General': ['output_dir', 'verbose', 'plotting'],
+    'Data': [
+        'Lmax', 'N_obj', 'positions', 'positions_seed',
+        'positions_method_polar', 'positions_method_azimuthal',
+        'bunch_size_polar', 'bunch_size_azimuthal',
+        'proper_motions', 'proper_motions_seed', 'injection',
+        'proper_motion_noise_scale', 'proper_motion_noise_seed',
+        'proper_motion_errors', 'proper_motion_errors_method',
+        'proper_motion_errors_std', 'proper_motion_errors_corr',
+        'dimensionless_proper_motion_threshold', 'basis', 'data_file',
+    ],
+    'MCMC': [
+        'logL_method', 'sampler', 'n_samples',
+        'nthreads', 'nlive', 'maxmcmc', 'prior_bounds',
+    ],
+    'Post_processing': ['pol', 'limit'],
+}
+
+# Old keys, and what replaced them
+RENAMED_PARAMS = {
+    'proper_motion_noise': "replaced by 'proper_motion_noise_scale' "
+                           "(1 = noise matching the quoted errors)",
+    'positions_method': "split into 'positions_method_polar' and "
+                        "'positions_method_azimuthal'",
+}
 
 
 def is_pathname_valid(
@@ -163,13 +193,51 @@ def assert_in_list(
         params[group_name][param_name] in val_list
     ), sys.exit(f"'{param_name}' takes one of [{', '.join(val_list)}] as value")
 
+
+def did_you_mean(word: str, options: list) -> str:
+    match = difflib.get_close_matches(word, options, n=1)
+    return f"; did you mean '{match[0]}'?" if match else "."
+
+def assert_known_params(params: dict) -> None:
+    """
+    Stop on a section or key that the code does not read.
+    """
+    for section in params:
+        if section not in KNOWN_PARAMS:
+            sys.exit(f"Unknown section [{section}]"
+                     + did_you_mean(section, list(KNOWN_PARAMS)))
+        for key in params[section]:
+            if key in RENAMED_PARAMS:
+                sys.exit(f"'{key}' is {RENAMED_PARAMS[key]}")
+            if key not in KNOWN_PARAMS[section]:
+                sys.exit(f"Unknown parameter '{key}' in [{section}]"
+                         + did_you_mean(key, KNOWN_PARAMS[section]))
+
+def assert_injection(params: dict) -> None:
+    """
+    Injection keys are "l,m,Q" with 1 <= l <= Lmax, |m| <= l and Q = E or B,
+    with numbers as values. Any other key would be ignored.
+    """
+    Lmax = params['Data']['Lmax']
+    valid = [f"{l},{m},{Q}" for l in range(1, Lmax + 1)
+             for m in range(-l, l + 1) for Q in "EB"]
+    for key, value in params['Data']['injection'].items():
+        if key not in valid:
+            sys.exit(f"'injection' key '{key}' should be \"l,m,Q\" (no spaces) "
+                     f"with 1 <= l <= Lmax = {Lmax}, |m| <= l and Q = E or B")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            sys.exit(f"'injection' value for '{key}' should be a number")
+
+
 def assert_config_params(
     params: dict,
 ) -> None:
     """
     Perform checks that parameters are valid.
     """
-    
+    # No unknown sections or keys
+    assert_known_params(params)
+
     # General parameters
     assert_param_group_exists(params, 'General')
 
@@ -262,11 +330,10 @@ def assert_config_params(
                 ), sys.exit(f"'injection' takes a dictionary as value")
             except (SyntaxError, ValueError, AssertionError):
                 sys.exit(f"'injection' dictionary could not be parsed")
-    
-    # proper_motion_noise should be a non-negative number
-    if 'proper_motion_noise' in params['Data']:
-        sys.exit("'proper_motion_noise' is replaced by 'proper_motion_noise_scale' "
-                 "(1 = noise matching the quoted errors)")
+            
+            assert_injection(params)
+        else:
+            params['Data']['injection'] = {}
 
     # proper_motion_noise_scale should be a non-negative number
     if 'proper_motion_noise_scale' in params['Data']:
