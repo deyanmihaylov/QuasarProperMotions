@@ -594,26 +594,42 @@ class AstrometricDataframe:
             metric[:, 0, 0] = np.cos(self.positions[:, 1].copy())**2
             metric[:, 1, 1] = 1
 
-        basis_values = np.array(list(self.basis.values()))
+        # basis_values = np.array(list(self.basis.values()))
 
-        for ((i, vsh_i), (j, vsh_j)) in itertools.product(
-            enumerate(basis_values),
-            repeat=2,
-        ):
-            if weighted_overlaps == True:
-                self.overlap_matrix[i,j] = prefactor * np.einsum(
-                    "...i,...ij,...j->...",
-                    vsh_i,
-                    self.inv_proper_motion_error_matrix,
-                    vsh_j
-                ).sum()
-            else:
-                self.overlap_matrix[i,j] = prefactor * np.einsum(
-                    "...i,...ij,...j->...",
-                    vsh_i,
-                    metric,
-                    vsh_j
-                ).sum()
+        # for ((i, vsh_i), (j, vsh_j)) in itertools.product(
+        #     enumerate(basis_values),
+        #     repeat=2,
+        # ):
+        #     if weighted_overlaps == True:
+        #         self.overlap_matrix[i,j] = prefactor * np.einsum(
+        #             "...i,...ij,...j->...",
+        #             vsh_i,
+        #             self.inv_proper_motion_error_matrix,
+        #             vsh_j
+        #         ).sum()
+        #     else:
+        #         self.overlap_matrix[i,j] = prefactor * np.einsum(
+        #             "...i,...ij,...j->...",
+        #             vsh_i,
+        #             metric,
+        #             vsh_j
+        #         ).sum()
+
+        keys = list(self.basis.keys())
+
+        K = len(keys)
+
+        M = self.inv_proper_motion_error_matrix if weighted_overlaps else metric
+
+        step = max(1000, int(64e6 // (16 * K)))
+
+        for start in range(0, self.N_obj, step):
+            s = slice(start, start + step)
+            Y = np.stack([self.basis[key][s] for key in keys])
+            MY = np.einsum("nij,knj->kni", M[s], Y)
+            self.overlap_matrix += Y.reshape(K, -1) @ MY.reshape(K, -1).T
+
+        self.overlap_matrix *= prefactor
 
         self.overlap_matrix = U.normalize_matrix(
             self.overlap_matrix,
