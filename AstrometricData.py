@@ -661,7 +661,7 @@ def load_astrometric_data(
         2: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type2.csv")},
         3: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type3.csv")},
         4: {"cat": "Gaia", "file_name": os.path.join(DATA_DIR, "type2and3.csv")},
-        5: {"cat": "TD", "file_name": os.path.join(DATA_DIR, "Truebenbach_Darling_table6.csv")}
+        5: {"cat": "TD", "file_name": os.path.join(DATA_DIR, "Truebenbach_Darling_table6.dat")}
     }
 
     which_dataset = set([
