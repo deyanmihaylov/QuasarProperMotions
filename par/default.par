@@ -13,7 +13,8 @@ N_obj = 10000
 
 positions = 2
 positions_seed = 2
-positions_method = bunched
+positions_method_polar = uniform
+positions_method_azimuthal = uniform
 bunch_size_polar = 0.0
 bunch_size_azimuthal = 0.0
 
