@@ -345,8 +345,8 @@ def assert_config_params(
         params['MCMC']['sampler'] = "nessai"
 
     if params['MCMC']['sampler'] == "direct":
-        if params['MCMC'].get('logL_method') != "quadratic":
-            sys.exit("sampler = direct needs logL_method = quadratic")
+        if params['MCMC'].get('logL_method') not in ["quadratic", "goodandbad"]:
+            sys.exit("sampler = direct needs logL_method = quadratic or goodandbad")
 
         # n_samples: draws from the exact posterior, for almQ_samples.dat
         if 'n_samples' in params['MCMC']:
